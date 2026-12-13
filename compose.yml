@@ -3,9 +3,9 @@ services:
     image: postgres:15.3-alpine
     container_name: post-maker-db
     environment:
-      POSTGRES_USER: ${DB_USER:?"DB_USER environment variable is not set"}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?"DB_PASSWORD environment variable is not set"}
-      POSTGRES_DB: ${DB_NAME:?"DB_NAME environment variable is not set"}
+      POSTGRES_USER: ${POSTGRES_USER:?"DB_USER environment variable is not set"}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?"DB_PASSWORD environment variable is not set"}
+      POSTGRES_DB: ${POSTGRES_DB:?"DB_NAME environment variable is not set"}
     ports:
       - "5432:5432"
     volumes:
