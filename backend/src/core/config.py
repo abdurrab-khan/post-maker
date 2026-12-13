@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     database_driver: str
 
     # github creadentials
+    github_url: str
+    github_api_url: str
     github_client_id: str
     github_client_secret: str
 

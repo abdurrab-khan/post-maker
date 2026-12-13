@@ -23,7 +23,7 @@ class User(SQLModel, table=True):
     bio: str | None = None
     location: str | None = None
     user_name: str = Field(unique=True, index=True)
-    github_url: str | None = Field(default=None, unique=True, index=True)
+    github_url: str = Field(unique=True, index=True)
     scope: str | None = Field(default=None, index=True)
     profile_image_url: str | None = Field(default=None, unique=True, index=True)
     access_token: str | None = Field(default=None, unique=True, index=True)

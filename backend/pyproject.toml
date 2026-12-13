@@ -45,3 +45,6 @@ sequence = ["lint", "typecheck", "format"]
 [tool.uv.build-backend]
 module-name = "src"
 module-root = ""
+
+[tool.ruff.lint]
+ignore = ["B008"]
