@@ -13,6 +13,14 @@ export default async function Home() {
       <Suspense fallback="Loading....">
         <h1 className="p-3 text-4xl">Hello world</h1>
         <Component />
+        <div>
+          <p className="p-3 text-sm text-blue-400/60">
+            This is a simple post maker app built with Next.js 13, Tailwind CSS,
+            and Axios. It allows users to create and manage posts easily. The
+            app fetches data from an API endpoint and displays it on the
+            homepage.
+          </p>
+        </div>
       </Suspense>
     </main>
   );
