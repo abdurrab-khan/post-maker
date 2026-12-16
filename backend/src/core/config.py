@@ -29,10 +29,19 @@ class Settings(BaseSettings):
     database_driver: str
 
     # github creadentials
-    github_url: str
     github_api_url: str
     github_client_id: str
     github_client_secret: str
+
+    # jwt config
+    jwt_access_token_path: str = "/"
+    jwt_refresh_token_path: str = "/auth/refresh"
+    jwt_access_token_name: str = "access_token"
+    jwt_refresh_token_name: str = "refresh_token"
+
+    jwt_secret: str
+    jwt_access_token_expiry: int
+    jwt_refresh_token_expiry: int
 
     # frontend url
     frontend_url: str

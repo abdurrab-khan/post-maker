@@ -9,7 +9,7 @@ class User(BaseModel):
     github_url: str | None = Field(alias="html_url")
     scope: str | None = None
     profile_image_url: str | None = Field(alias="avatar_url")
-    access_token: str
-    refresh_token: str
-    access_token_expiry: int
-    refresh_token_expiry: int
+    github_access_token: str = Field(alias="access_token")
+    github_refresh_token: str = Field(alias="refresh_token")
+    github_access_token_expiry: int = Field(alias="access_token_expiry")
+    github_refresh_token_expiry: int = Field(alias="refresh_token_expiry")
