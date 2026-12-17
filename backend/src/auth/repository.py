@@ -17,7 +17,7 @@ class AuthRepository:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def get_user_by_id(self, user_id: UUID | None):
+    async def get_user_by_id(self, user_id: str | None):
         logger.info("Fetching user by ID: %s", user_id)
         return await self.db.get(UserModel, user_id)
 

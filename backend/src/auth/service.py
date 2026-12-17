@@ -20,6 +20,9 @@ class AuthService:
         self.repo = repo
         self.http_client = http_client
 
+    async def get_user_by_id(self, user_id: str | None):
+        return await self.repo.get_user_by_id(user_id)
+
     async def logged_in_by_github(
         self,
         res: Response,
@@ -137,8 +140,9 @@ class AuthService:
         if user_id is None:
             return
 
+        token_type = name.partition("_")[0]
         token = jwt.encode(
-            {"sub": user_id.hex, "exp": expire_in},
+            {"sub": user_id.hex, "type": token_type, "exp": expire_in},
             settings.jwt_secret,
             algorithm="HS256",
         )
@@ -152,30 +156,3 @@ class AuthService:
             max_age=expire_in,
         )
         return token
-
-    async def __get_access_token(self, code: str):
-        try:
-            token_response = await self.http_client.post(
-                url="https://github.com/login/oauth/access_token",
-                json={
-                    "client_id": settings.github_client_id,
-                    "client_secret": settings.github_client_secret,
-                    "code": code,
-                },
-                headers={"Accept": "application/json"},
-            )
-            return token_response.json()
-        except Exception:
-            logger.exception("Error fetching access_token from GitHub")
-            return None
-
-    async def __get_github_user(self, access_token: str):
-        try:
-            user_response = await self.http_client.get(
-                f"{settings.github_api_url}/user",
-                headers={"Authorization": f"Bearer {access_token}"},
-            )
-            return user_response.json()
-        except Exception:
-            logger.exception("Error fetching user profile from GitHub")
-            return None

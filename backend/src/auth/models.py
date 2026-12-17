@@ -29,8 +29,8 @@ class User(SQLModel, table=True):
     refresh_token: str | None = Field(default=None)
     github_access_token: str | None = Field(default=None)
     github_refresh_token: str | None = Field(default=None)
-    github_access_token_expiry: int | None = Field(default=None)
-    github_refresh_token_expiry: int | None = Field(default=None)
+    github_access_token_expiry: datetime | None = Field(default=None)
+    github_refresh_token_expiry: datetime | None = Field(default=None)
     created_at: datetime | None = Field(
         default=None,
         sa_column=Column(
