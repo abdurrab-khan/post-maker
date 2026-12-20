@@ -1,12 +1,6 @@
 from pydantic import BaseModel
 
 
-class GithubError(BaseModel):
-    error: str
-    error_description: str
-    error_uri: str
-
-
 class GithubTokenResponse(BaseModel):
     access_token: str
     expires_in: int

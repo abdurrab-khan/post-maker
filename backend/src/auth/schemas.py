@@ -1,4 +1,8 @@
-from pydantic import BaseModel, Field
+from datetime import datetime
+
+from pydantic import BaseModel, Field, field_serializer
+
+from src.utils.utils import expiry_seconds_to_datetime
 
 
 class User(BaseModel):
@@ -13,3 +17,7 @@ class User(BaseModel):
     github_refresh_token: str = Field(alias="refresh_token")
     github_access_token_expiry: int = Field(alias="access_token_expiry")
     github_refresh_token_expiry: int = Field(alias="refresh_token_expiry")
+
+    @field_serializer("github_access_token_expiry", "github_refresh_token_expiry")
+    def serialize_expiry(self, value: int) -> datetime:
+        return expiry_seconds_to_datetime(value)

@@ -2,7 +2,7 @@ from logging import getLogger
 from uuid import UUID
 
 import jwt
-from fastapi import Response
+from fastapi import HTTPException, Response, status
 from fastapi.responses import RedirectResponse
 from httpx import AsyncClient
 from pydantic import ValidationError
@@ -11,17 +11,107 @@ from sqlalchemy.exc import IntegrityError
 from src.auth.repository import AuthRepository
 from src.auth.schemas import User
 from src.core.config import settings
+from src.github.client import GithubClient
+from src.utils.utils import expiry_seconds_to_datetime
 
 logger = getLogger(__name__)
 
 
 class AuthService:
-    def __init__(self, repo: AuthRepository, http_client: AsyncClient) -> None:
+    def __init__(
+        self,
+        repo: AuthRepository,
+        http_client: AsyncClient,
+        github_client: GithubClient,
+    ) -> None:
         self.repo = repo
         self.http_client = http_client
+        self.github_client = github_client
 
-    async def get_user_by_id(self, user_id: str | None):
+    async def get_raw_user_by_id(self, user_id: UUID | None):
+        return await self.repo.get_raw_user_by_id(user_id)
+
+    async def get_user_by_id(self, user_id: UUID | None):
         return await self.repo.get_user_by_id(user_id)
+
+    async def signout(self, res: Response, user_id: UUID | None):
+        if user_id is None:
+            logger.error("User ID is missing for sign-out")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="User ID is missing"
+            )
+
+        await self.repo.clear_token(user_id)
+
+        # clearing the access and refresh token from the cookie
+        res.delete_cookie(
+            key=settings.jwt_access_token_name,
+            path=settings.jwt_access_token_path,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+        )
+
+        res.delete_cookie(
+            key=settings.jwt_refresh_token_name,
+            path=settings.jwt_refresh_token_path,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+        )
+
+    async def refresh_app_token(self, res: Response, refresh_token: str | None):
+        if refresh_token is None:
+            logger.error("Refresh token is missing in the request cookies")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token is missing",
+            )
+
+        try:
+            token = jwt.decode(
+                jwt=refresh_token, key=settings.jwt_secret, algorithms="HS256"
+            )
+        except jwt.PyJWKError:
+            logger.exception("Invalid refresh token")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
+            )
+
+        if token.get("type") != "refresh":
+            logger.error("Invalid token type: %s", token.get("type"))
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
+            )
+
+        user_id = token.get("sub")
+        if user_id is None:
+            logger.error("User ID is missing in the token")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID is missing"
+            )
+
+        user = await self.repo.get_raw_user_by_id(user_id)
+        if user is None:
+            logger.error("User not found for ID: %s", user_id)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
+            )
+
+        if user.refresh_token != refresh_token:
+            logger.error("Refresh token mismatch for user ID: %s", user_id)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token mismatch",
+            )
+
+        self.__generate_cookie(
+            res,
+            user.id,
+            settings.jwt_access_token_name,
+            settings.jwt_access_token_path,
+            settings.jwt_access_token_expiry,
+        )
 
     async def logged_in_by_github(
         self,
@@ -38,32 +128,22 @@ class AuthService:
         logger.info("Received GitHub callback with code: %s", f"****{code[-4:]}****")
 
         # Exchange the code for an access token
-        token_data = await self.__get_access_token(code)
+        token_data = await self.github_client.get_github_token(code)
         if token_data is None:
+            logger.error("Failed to exchange code for GitHub token")
             return RedirectResponse(
-                url=f"${settings.frontend_url}/login?error=github_token_exchange_error"
+                url=f"{settings.frontend_url}/login?error=github_token_exchange_error"
             )
 
-        scope = token_data.get("scope")
-        access_token = token_data.get("access_token")
-        refresh_token = token_data.get("refresh_token")
+        scope = token_data.scope
+        access_token = token_data.access_token
+        refresh_token = token_data.refresh_token
 
-        access_token_expires_in = token_data.get("expires_in")
-        refresh_token_expires_in = token_data.get("refresh_token_expires_in")
-
-        if not access_token or not refresh_token or not scope:
-            logger.error(
-                "Failed to obtain key values scope (%s), access_token (%s), refresh_token (%s) from GitHub",
-                scope,
-                access_token,
-                refresh_token,
-            )
-            return RedirectResponse(
-                url=f"${settings.frontend_url}/login?error=github_token_error"
-            )
+        access_token_expires_in = token_data.expires_in
+        refresh_token_expires_in = token_data.refresh_token_expires_in
 
         # Grab the user's GitHub profile information
-        user_data = await self.__get_github_user(access_token)
+        user_data = await self.github_client.get_github_user(access_token)
         if user_data is None:
             logger.error("Failed to fetch user profile from GitHub")
             return RedirectResponse(
@@ -75,7 +155,7 @@ class AuthService:
         # Converting the user data to the User schema
         try:
             user = User(
-                **user_data,
+                **user_data.model_dump(),
                 scope=scope,
                 access_token=access_token,
                 refresh_token=refresh_token,
@@ -100,13 +180,16 @@ class AuthService:
         logger.info("User %s created/updated in the database", db_user.user_name)
 
         # GENERATE ACCESS TOKEN
-        self.__generate_cookie(
+        access_token = self.__generate_cookie(
             res,
             db_user.id,
             settings.jwt_access_token_name,
             settings.jwt_access_token_path,
             settings.jwt_access_token_expiry,
         )
+
+        # TODO: Remove this debug print statement in production
+        print("Access token is: ", access_token)
 
         # GENERATE REFRESH TOKEN
         refresh_token = self.__generate_cookie(
@@ -142,7 +225,11 @@ class AuthService:
 
         token_type = name.partition("_")[0]
         token = jwt.encode(
-            {"sub": user_id.hex, "type": token_type, "exp": expire_in},
+            {
+                "sub": user_id.hex,
+                "type": token_type,
+                "exp": expiry_seconds_to_datetime(expire_in).timestamp(),
+            },
             settings.jwt_secret,
             algorithm="HS256",
         )

@@ -2,7 +2,7 @@
 from datetime import UTC, datetime, timedelta
 
 
-def github_expiry_to_datetime(expiry_seconds: int) -> datetime:
+def expiry_seconds_to_datetime(expiry_seconds: int) -> datetime:
     """
     Convert GitHub expiry timestamp to a datetime object.
 
