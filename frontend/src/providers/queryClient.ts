@@ -1,7 +1,4 @@
-"use client";
-
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { QueryClient } from "@tanstack/react-query";
 
 /**
  * Creates a new QueryClient instance with default options.
@@ -40,17 +37,4 @@ function getQueryClient() {
   return browserQueryClient;
 }
 
-/**
- * Root providers wrapper for React Query.
- */
-export default function Providers({ children }: { children: React.ReactNode }) {
-  const queryClient = getQueryClient();
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-      {/* Optional: Devtools only appear in development */}
-      <ReactQueryDevtools initialIsOpen={false} />
-    </QueryClientProvider>
-  );
-}
+export default getQueryClient;
