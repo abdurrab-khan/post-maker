@@ -12,7 +12,7 @@ from src.auth.repository import AuthRepository
 from src.auth.schemas import User
 from src.core.config import settings
 from src.github.client import GithubClient
-from src.utils.utils import expiry_seconds_to_datetime
+from src.utils.utils import expiry_seconds_to_datetime, is_token_expired
 
 logger = getLogger(__name__)
 
@@ -105,6 +105,15 @@ class AuthService:
                 detail="Refresh token mismatch",
             )
 
+        if user.refresh_token is None or is_token_expired(
+            user.github_refresh_token_expiry
+        ):
+            logger.error("Refresh token has expired for user ID: %s", user_id)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token has expired",
+            )
+
         self.__generate_cookie(
             res,
             user.id,
@@ -179,7 +188,7 @@ class AuthService:
 
         logger.info("User %s created/updated in the database", db_user.user_name)
 
-        # GENERATE ACCESS TOKEN
+        # Generating the access token and storing them into the cookie
         access_token = self.__generate_cookie(
             res,
             db_user.id,
@@ -188,10 +197,7 @@ class AuthService:
             settings.jwt_access_token_expiry,
         )
 
-        # TODO: Remove this debug print statement in production
-        print("Access token is: ", access_token)
-
-        # GENERATE REFRESH TOKEN
+        # Generating the refresh token and storing them into the cookie
         refresh_token = self.__generate_cookie(
             res,
             db_user.id,
@@ -212,7 +218,7 @@ class AuthService:
         await self.repo.refresh_token(db_user.id, refresh_token)
 
         return RedirectResponse(
-            url=f"{settings.frontend_url}/login?success=github_login_success",
+            url=f"{settings.frontend_url}/dashboard",
             status_code=302,
         )
 
