@@ -13,6 +13,7 @@ dependencies = [
   "fastapi[standard]>=0.165.2",
   "psycopg[binary]>=3.3.9",
   "pydantic-settings>=2.16.4",
+  "pyjwt>=2.15.1",
   "sqlalchemy[asyncio]>=2.1.10",
   "sqlmodel>=0.0.50",
 ]
@@ -45,3 +46,6 @@ sequence = ["lint", "typecheck", "format"]
 [tool.uv.build-backend]
 module-name = "src"
 module-root = ""
+
+[tool.ruff.lint]
+ignore = ["B008"]
