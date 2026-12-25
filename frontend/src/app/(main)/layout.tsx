@@ -1,6 +1,6 @@
 import React from "react";
 
-function MainLayout({ children }: { children: React.ReactElement }) {
+function MainLayout({ children }: { children: React.ReactNode }) {
   return (
     <main>
       {/* Nav Bar*/}
