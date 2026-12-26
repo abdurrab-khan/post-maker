@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, ProxyConfig } from "next/server";
 
 export function proxy(request: NextRequest) {
-  // console.log("Request is: ", request);
+  console.log("Request is: ", request);
   return NextResponse.next();
 }
 

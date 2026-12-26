@@ -24,11 +24,11 @@ function Login() {
                 <Image
                   src="/logo-mark.svg"
                   alt=""
-                  width={22}
-                  height={22}
+                  width={24}
+                  height={24}
                   preload
                   unoptimized
-                  className="size-5.5"
+                  className="size-6"
                 />
               </div>
               <div className="min-w-0">
@@ -41,9 +41,7 @@ function Login() {
                 </p>
               </div>
             </div>
-
             <hr className="my-5 h-px w-full border-0 bg-border" />
-
             <GithubLoginButton />
           </CardContent>
         </Card>

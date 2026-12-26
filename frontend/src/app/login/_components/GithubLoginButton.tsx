@@ -1,10 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 
-const REDIRECT_PREVIEW_MS = 1800;
+function getGithubLoginUrl() {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+  if (!apiUrl) {
+    return null;
+  }
+
+  return `${apiUrl.replace(/\/+$/, "")}/auth/github/login`;
+}
 
 function GithubMark({ className }: { className?: string }) {
   return (
@@ -20,44 +29,35 @@ function GithubMark({ className }: { className?: string }) {
 }
 
 function GithubLoginButton() {
+  const [error, setError] = useState("");
   const [isRedirecting, setIsRedirecting] = useState(false);
-  const previewTimer = useRef<number | null>(null);
 
   const startGithubLogin = useCallback(() => {
-    if (previewTimer.current !== null) return;
+    if (isRedirecting) return;
 
+    const loginUrl = getGithubLoginUrl();
+    if (!loginUrl) {
+      setError(
+        "GitHub login is not configured. Please check the environment variables and try again.",
+      );
+      return;
+    }
+
+    setError("");
     setIsRedirecting(true);
-
-    // UI preview only — OAuth is not wired up yet. Once an authorize URL
-    // exists, replace this timer with a redirect to
-    // github.com/login/oauth/authorize instead of resetting the state.
-    previewTimer.current = window.setTimeout(() => {
-      previewTimer.current = null;
-      setIsRedirecting(false);
-    }, REDIRECT_PREVIEW_MS);
-  }, []);
+    window.location.assign(loginUrl);
+  }, [isRedirecting]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.repeat) return;
       if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
-
       event.preventDefault();
       startGithubLogin();
     }
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [startGithubLogin]);
-
-  useEffect(() => {
-    return () => {
-      if (previewTimer.current !== null) {
-        window.clearTimeout(previewTimer.current);
-        previewTimer.current = null;
-      }
-    };
-  }, []);
 
   return (
     <div className="flex w-full flex-col items-center">
@@ -81,11 +81,16 @@ function GithubLoginButton() {
       <p
         role="status"
         aria-live="polite"
-        className="mt-3 min-h-4 text-center font-mono text-[11px] leading-4 wrap-break-word text-muted-foreground"
+        className={cn(
+          "mt-3 min-h-6 text-center font-mono text-[11px] leading-4 wrap-break-word text-pretty text-muted-foreground",
+          error && "text-destructive",
+        )}
       >
-        {isRedirecting
-          ? "Redirecting to github.com/login/oauth/authorize..."
-          : null}
+        {error
+          ? error
+          : isRedirecting
+            ? "Redirecting to github.com/login/oauth/authorize..."
+            : "Press Control+Enter or Command+Enter to sign in."}
       </p>
     </div>
   );

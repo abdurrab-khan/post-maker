@@ -1,7 +1,9 @@
 from logging import getLogger
 from typing import Annotated
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response, status
+from fastapi.responses import RedirectResponse
 
 from src.auth.dependencies import get_auth_service
 from src.auth.service import AuthService
@@ -10,6 +12,20 @@ from src.core.config import settings
 
 logger = getLogger(__name__)
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@auth_router.get("/github/login")
+async def github_login(request: Request):
+    query = urlencode(
+        {
+            "client_id": settings.github_client_id,
+            "redirect_uri": str(request.url_for("github_callback")),
+        }
+    )
+    return RedirectResponse(
+        url=f"{settings.github_api_url.rstrip('/')}/login/oauth/authorize?{query}",
+        status_code=status.HTTP_302_FOUND,
+    )
 
 
 @auth_router.get("/github/callback")
