@@ -28,7 +28,7 @@ async def is_authenticated(
         token = jwt.decode(
             jwt=access_token, key=settings.jwt_secret, algorithms="HS256"
         )
-    except jwt.PyJWKError:
+    except Exception:
         logger.exception("Invalid access token")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid access token"

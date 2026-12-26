@@ -1,6 +1,7 @@
 from logging import getLogger
 
 from fastapi import Depends, HTTPException, Request, status
+
 from src.github.client import GithubClient
 from src.github.dependencies import get_github_client, get_github_service
 from src.github.service import GithubService

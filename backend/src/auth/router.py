@@ -12,14 +12,18 @@ logger = getLogger(__name__)
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+@auth_router.get("/github/login")
+async def github_login(service: AuthService = Depends(get_auth_service)):
+    return await service.github_login()
+
+
 @auth_router.get("/github/callback")
 async def github_callback(
-    res: Response,
     code: str,
     error: str | None = None,
     service: AuthService = Depends(get_auth_service),
 ):
-    return await service.logged_in_by_github(res, code, error)
+    return await service.github_callback(code, error)
 
 
 @auth_router.post("/sign-out", dependencies=[Depends(is_authenticated)])
@@ -32,14 +36,6 @@ async def signout(
 @auth_router.get("/user", dependencies=[Depends(is_authenticated)])
 async def get_user(req: Request, service: AuthService = Depends(get_auth_service)):
     return await service.get_user_by_id(getattr(req.state, "user_id", None))
-
-
-
-@auth_router.post("/sign-out", dependencies=[Depends(is_authenticated)])
-async def signout(
-    req: Request, res: Response, service: AuthService = Depends(get_auth_service)
-):
-    return await service.signout(res, getattr(req.state, "user_id", None))
 
 
 @auth_router.get("/me", dependencies=[Depends(is_authenticated)])

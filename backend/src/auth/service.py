@@ -1,4 +1,6 @@
+import secrets
 from logging import getLogger
+from urllib.parse import urlencode
 from uuid import UUID
 
 import jwt
@@ -28,11 +30,125 @@ class AuthService:
         self.http_client = http_client
         self.github_client = github_client
 
-    async def get_raw_user_by_id(self, user_id: UUID | None):
-        return await self.repo.get_raw_user_by_id(user_id)
+    async def github_login(self):
+        state = secrets.token_hex(16)
+        params = urlencode(
+            {
+                "client_id": settings.github_client_id,
+                "redirect_uri": f"{settings.github_callback_url}",
+                "scope": "read:user user:email",
+                "state": state,
+            }
+        )
+        response = RedirectResponse(
+            f"https://github.com/login/oauth/authorize?{params}"
+        )
+        response.set_cookie(
+            "oauth_state", state, httponly=True, secure=True, samesite="lax"
+        )
+        return response
 
-    async def get_user_by_id(self, user_id: UUID | None):
-        return await self.repo.get_user_by_id(user_id)
+    async def github_callback(
+        self,
+        code: str,
+        error: str | None = None,
+    ):
+        if error or not code:
+            logger.error("GitHub callback error: %s", error)
+            return RedirectResponse(
+                url=f"{settings.frontend_url}/login?error=github_callback_error"
+            )
+
+        logger.info("Received GitHub callback with code: %s", f"****{code[-4:]}****")
+
+        # Exchange the code for an access token
+        token_data = await self.github_client.get_github_token(code)
+        if token_data is None:
+            logger.error("Failed to exchange code for GitHub token")
+            return RedirectResponse(
+                url=f"{settings.frontend_url}/login?error=github_token_exchange_error"
+            )
+
+        scope = token_data.scope
+        access_token = token_data.access_token
+        refresh_token = token_data.refresh_token
+
+        access_token_expires_in = token_data.expires_in
+        refresh_token_expires_in = token_data.refresh_token_expires_in
+
+        # Grab the user's GitHub profile information
+        user_data = await self.github_client.get_github_user(access_token)
+        if user_data is None:
+            logger.error("Failed to fetch user profile from GitHub")
+            return RedirectResponse(
+                url=f"{settings.frontend_url}/login?error=github_user_fetch_error"
+            )
+
+        logger.info("Received user profile from GitHub: %s", user_data)
+
+        # Converting the user data to the User schema
+        try:
+            user = User(
+                **user_data.model_dump(),
+                scope=scope,
+                access_token=access_token,
+                refresh_token=refresh_token,
+                access_token_expiry=access_token_expires_in,
+                refresh_token_expiry=refresh_token_expires_in,
+            )
+        except ValidationError as e:
+            logger.error("Error parsing user data from GitHub: %s", e)
+            return RedirectResponse(
+                url=f"{settings.frontend_url}/login?error=github_user_data_error"
+            )
+
+        # Create or update the user in the database
+        try:
+            db_user = await self.repo.upsert_user(user)
+        except IntegrityError:
+            logger.exception("Database integrity error while up-inserting user")
+            return RedirectResponse(
+                url=f"{settings.frontend_url}/login?error=github_db_integrity_error"
+            )
+
+        logger.info("User %s created/updated in the database", db_user.user_name)
+
+        # Creating the redirect response to the frontend dashboard and also setting the access and refresh tokens in the cookies
+        response = RedirectResponse(
+            url=f"{settings.frontend_url}/dashboard",
+            status_code=302,
+        )
+
+        # Generating the access token and storing them into the cookie
+        access_token = self.__generate_cookie(
+            response,
+            db_user.id,
+            settings.jwt_access_token_name,
+            settings.jwt_access_token_path,
+            settings.jwt_access_token_expiry,
+        )
+
+        # Generating the refresh token and storing them into the cookie
+        refresh_token = self.__generate_cookie(
+            response,
+            db_user.id,
+            settings.jwt_refresh_token_name,
+            settings.jwt_refresh_token_path,
+            settings.jwt_refresh_token_expiry,
+        )
+
+        if access_token is None or refresh_token is None:
+            logger.error("Failed to generate access or refresh token")
+            return RedirectResponse(
+                url=f"{settings.frontend_url}/login?error=github_token_generation_error"
+            )
+
+        logger.info(
+            "Access and refresh tokens generated for user %s", db_user.user_name
+        )
+        await self.repo.refresh_token(db_user.id, refresh_token)
+
+        return response
 
     async def signout(self, res: Response, user_id: UUID | None):
         if user_id is None:
@@ -122,105 +238,11 @@ class AuthService:
             settings.jwt_access_token_expiry,
         )
 
-    async def logged_in_by_github(
-        self,
-        res: Response,
-        code: str,
-        error: str | None = None,
-    ):
-        if error or not code:
-            logger.error("GitHub callback error: %s", error)
-            return RedirectResponse(
-                url=f"{settings.frontend_url}/login?error=github_callback_error"
-            )
+    async def get_raw_user_by_id(self, user_id: UUID | None):
+        return await self.repo.get_raw_user_by_id(user_id)
 
-        logger.info("Received GitHub callback with code: %s", f"****{code[-4:]}****")
-
-        # Exchange the code for an access token
-        token_data = await self.github_client.get_github_token(code)
-        if token_data is None:
-            logger.error("Failed to exchange code for GitHub token")
-            return RedirectResponse(
-                url=f"{settings.frontend_url}/login?error=github_token_exchange_error"
-            )
-
-        scope = token_data.scope
-        access_token = token_data.access_token
-        refresh_token = token_data.refresh_token
-
-        access_token_expires_in = token_data.expires_in
-        refresh_token_expires_in = token_data.refresh_token_expires_in
-
-        # Grab the user's GitHub profile information
-        user_data = await self.github_client.get_github_user(access_token)
-        if user_data is None:
-            logger.error("Failed to fetch user profile from GitHub")
-            return RedirectResponse(
-                url=f"{settings.frontend_url}/login?error=github_user_fetch_error"
-            )
-
-        logger.info("Received user profile from GitHub: %s", user_data)
-
-        # Converting the user data to the User schema
-        try:
-            user = User(
-                **user_data.model_dump(),
-                scope=scope,
-                access_token=access_token,
-                refresh_token=refresh_token,
-                access_token_expiry=access_token_expires_in,
-                refresh_token_expiry=refresh_token_expires_in,
-            )
-        except ValidationError as e:
-            logger.error("Error parsing user data from GitHub: %s", e)
-            return RedirectResponse(
-                url=f"{settings.frontend_url}/login?error=github_user_data_error"
-            )
-
-        # Create or update the user in the database
-        try:
-            db_user = await self.repo.upsert_user(user)
-        except IntegrityError:
-            logger.exception("Database integrity error while upserting user")
-            return RedirectResponse(
-                url=f"{settings.frontend_url}/login?error=github_db_integrity_error"
-            )
-
-        logger.info("User %s created/updated in the database", db_user.user_name)
-
-        # Generating the access token and storing them into the cookie
-        access_token = self.__generate_cookie(
-            res,
-            db_user.id,
-            settings.jwt_access_token_name,
-            settings.jwt_access_token_path,
-            settings.jwt_access_token_expiry,
-        )
-
-        # Generating the refresh token and storing them into the cookie
-        refresh_token = self.__generate_cookie(
-            res,
-            db_user.id,
-            settings.jwt_refresh_token_name,
-            settings.jwt_refresh_token_path,
-            settings.jwt_refresh_token_expiry,
-        )
-
-        if access_token is None or refresh_token is None:
-            logger.error("Failed to generate access or refresh token")
-            return RedirectResponse(
-                url=f"{settings.frontend_url}/login?error=github_token_generation_error"
-            )
-
-        logger.info(
-            "Access and refresh tokens generated for user %s", db_user.user_name
-        )
-        await self.repo.refresh_token(db_user.id, refresh_token)
-
-        return RedirectResponse(
-            url=f"{settings.frontend_url}/dashboard",
-            status_code=302,
-        )
+    async def get_user_by_id(self, user_id: UUID | None):
+        return await self.repo.get_user_by_id(user_id)
 
     def __generate_cookie(
         self, res: Response, user_id: UUID | None, name: str, path: str, expire_in: int
@@ -239,6 +261,7 @@ class AuthService:
             settings.jwt_secret,
             algorithm="HS256",
         )
+        logger.info("Generated %s token for user ID: %s", token_type, user_id)
         res.set_cookie(
             key=name,
             path=path,
