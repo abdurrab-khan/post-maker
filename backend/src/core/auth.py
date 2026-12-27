@@ -2,7 +2,7 @@ from logging import getLogger
 from typing import Annotated
 
 import jwt
-from fastapi import Cookie, Depends, HTTPException, Request, status
+from fastapi import Cookie, Depends, HTTPException, Request, Response, status
 
 from src.auth.dependencies import get_auth_service
 from src.auth.service import AuthService
@@ -13,6 +13,7 @@ logger = getLogger(__name__)
 
 async def is_authenticated(
     req: Request,
+    res: Response,
     auth_service: AuthService = Depends(get_auth_service),
     access_token: Annotated[
         str | None, Cookie(alias=settings.jwt_access_token_name)
@@ -21,7 +22,8 @@ async def is_authenticated(
     if access_token is None:
         logger.warning("Access token is missing in the request cookies")
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is missing"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication failed",
         )
 
     try:
@@ -31,27 +33,40 @@ async def is_authenticated(
     except Exception:
         logger.exception("Invalid access token")
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid access token"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication failed",
         )
 
     if token.get("type") != "access":
         logger.error("Invalid token type: %s", token.get("type"))
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication failed",
         )
 
     user_id = token.get("sub")
     if user_id is None:
         logger.error("User ID is missing in the token")
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID is missing"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication failed",
         )
 
-    user = await auth_service.get_raw_user_by_id(user_id)
+    user = await auth_service.get_user_by_id(user_id)
+
     if user is None:
         logger.error("User not found for ID: %s", user_id)
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication failed",
+        )
+
+    if user.refresh_token is None:
+        logger.error("User does not have a refresh token: %s", user_id)
+        await auth_service.logout(res=res, access_token=access_token)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication failed",
         )
 
     req.state.user_id = user.id
