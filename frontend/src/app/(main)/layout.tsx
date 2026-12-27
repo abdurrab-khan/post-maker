@@ -1,15 +1,20 @@
 import React from "react";
+import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 
 function MainLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main>
-      {/* Nav Bar*/}
-      <div>
-        <h1 className="text-2xl text-black">Post Maker</h1>
-      </div>
+    <SidebarProvider
+      style={
+        {
+          "--sidebar-width": "calc(var(--spacing) * 72)",
+          "--header-height": "calc(var(--spacing) * 12)",
+        } as React.CSSProperties
+      }
+    >
+      <AppSidebar variant="inset" />
       {children}
-      {/* Footer */}
-    </main>
+    </SidebarProvider>
   );
 }
 

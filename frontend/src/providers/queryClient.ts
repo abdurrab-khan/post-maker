@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import axios from "axios";
 
 /**
  * Creates a new QueryClient instance with default options.
@@ -10,6 +11,9 @@ function makeQueryClient() {
         refetchOnWindowFocus: false, // Don't refetch on window focus
         staleTime: 60 * 1000, // 1 minute, mean data is considered fresh for 1 minute
         gcTime: 5 * 60 * 1000, // 5 minutes, mean data is garbage collected after 5 minutes
+        retry: (failureCount, error) =>
+          !(axios.isAxiosError(error) && error.response?.status === 401) &&
+          failureCount < 3,
       },
     },
   });

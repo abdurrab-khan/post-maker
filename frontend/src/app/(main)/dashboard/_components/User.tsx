@@ -6,6 +6,7 @@ function User() {
   const user = useQuery({
     queryKey: ["user"],
     queryFn: () => api.get("auth/me").then((res) => res.data),
+    retry: 3,
   });
 
   if (user.isPending) {

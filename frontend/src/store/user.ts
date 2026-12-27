@@ -2,12 +2,15 @@ import { createStore } from "zustand/vanilla";
 
 export type User = {
   id: string;
-  name: string;
-  userName: string;
-  bio: string | null;
   location: string | null;
-  githubUrl: string | null;
-  profileImageUrl: string | null;
+  githubUrl: string;
+  profileImageUrl: string;
+  createdAt: string;
+  userName: string;
+  name: string;
+  bio: string | null;
+  scope: string;
+  updatedAt: string;
 };
 
 export type UserStore = {
