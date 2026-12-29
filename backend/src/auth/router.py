@@ -1,7 +1,9 @@
 from logging import getLogger
 from typing import Annotated
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response, status
+from fastapi.responses import RedirectResponse
 
 from src.auth.dependencies import get_auth_service
 from src.auth.schemas import UserResponse
