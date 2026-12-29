@@ -6,6 +6,7 @@ from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from src.auth.dependencies import get_auth_service
+from src.auth.schemas import UserResponse
 from src.auth.service import AuthService
 from src.core.auth import is_authenticated
 from src.core.config import settings
@@ -15,50 +16,37 @@ auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @auth_router.get("/github/login")
-async def github_login(request: Request):
-    query = urlencode(
-        {
-            "client_id": settings.github_client_id,
-            "redirect_uri": str(request.url_for("github_callback")),
-        }
-    )
-    return RedirectResponse(
-        url=f"{settings.github_api_url.rstrip('/')}/login/oauth/authorize?{query}",
-        status_code=status.HTTP_302_FOUND,
-    )
+async def github_login(service: AuthService = Depends(get_auth_service)):
+    return await service.github_login()
 
 
 @auth_router.get("/github/callback")
 async def github_callback(
-    res: Response,
-    code: str,
+    state: str | None = None,
+    code: str | None = None,
     error: str | None = None,
+    oauth_state: Annotated[str | None, Cookie(alias="oauth_state")] = None,
     service: AuthService = Depends(get_auth_service),
 ):
-    return await service.logged_in_by_github(res, code, error)
+    return await service.github_callback(
+        code=code, state=state, error=error, oauth_state=oauth_state
+    )
 
 
-@auth_router.post("/sign-out", dependencies=[Depends(is_authenticated)])
+@auth_router.post("/logout")
 async def signout(
-    req: Request, res: Response, service: AuthService = Depends(get_auth_service)
+    res: Response,
+    access_token: Annotated[
+        str | None, Cookie(alias=settings.jwt_access_token_name)
+    ] = None,
+    service: AuthService = Depends(get_auth_service),
 ):
-    return await service.signout(res, getattr(req.state, "user_id", None))
+    return await service.logout(res=res, access_token=access_token)
 
 
-@auth_router.get("/user", dependencies=[Depends(is_authenticated)])
-async def get_user(req: Request, service: AuthService = Depends(get_auth_service)):
-    return await service.get_user_by_id(getattr(req.state, "user_id", None))
-
-
-
-@auth_router.post("/sign-out", dependencies=[Depends(is_authenticated)])
-async def signout(
-    req: Request, res: Response, service: AuthService = Depends(get_auth_service)
-):
-    return await service.signout(res, getattr(req.state, "user_id", None))
-
-
-@auth_router.get("/me", dependencies=[Depends(is_authenticated)])
+@auth_router.get(
+    "/me", dependencies=[Depends(is_authenticated)], response_model=UserResponse
+)
 async def get_me(req: Request, service: AuthService = Depends(get_auth_service)):
     return await service.get_user_by_id(getattr(req.state, "user_id", None))
 
@@ -71,4 +59,4 @@ async def refresh_app_refresh_token(
         str | None, Cookie(alias=settings.jwt_refresh_token_name)
     ] = None,
 ):
-    return await service.refresh_app_token(res, refresh_token)
+    return await service.refresh_app_token(res=res, refresh_token=refresh_token)

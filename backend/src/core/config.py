@@ -28,14 +28,15 @@ class Settings(BaseSettings):
     postgres_password: str
     database_driver: str
 
-    # github creadentials
+    # github credentials
     github_api_url: str
     github_client_id: str
     github_client_secret: str
+    github_callback_url: str
 
     # jwt config
     jwt_access_token_path: str = "/"
-    jwt_refresh_token_path: str = "/auth/refresh"
+    jwt_refresh_token_path: str = "/api/auth/refresh"
     jwt_access_token_name: str = "access_token"
     jwt_refresh_token_name: str = "refresh_token"
 
