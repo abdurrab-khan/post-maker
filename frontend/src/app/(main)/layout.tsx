@@ -2,7 +2,7 @@ import React from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
-function MainLayout({ children }: { children: React.ReactNode }) {
+async function MainLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider
       style={

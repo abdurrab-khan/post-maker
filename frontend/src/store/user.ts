@@ -22,6 +22,6 @@ export type UserStore = {
 export const createUserStore = () =>
   createStore<UserStore>()((set) => ({
     user: null,
-    setUser: (user) => set({ user }),
     clearUser: () => set({ user: null }),
+    setUser: async (user: User) => set({ user: user }),
   }));
