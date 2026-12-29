@@ -1,2 +1,2 @@
 export { default } from "./providers";
-export { StoreProvider, useCounterStore, useUserStore } from "./storeProvider";
+export { StoreProvider, useUserStore } from "./storeProvider";

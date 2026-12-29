@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="#111113" stroke="#2A2A2E" stroke-width="10"/>
+  <!-- Vertical git trunk -->
+  <path d="M160 116V396" stroke="#E4E4E7" stroke-width="26" stroke-linecap="round"/>
+  <!-- Branching post lines -->
+  <path d="M196 256H388" stroke="#E4E4E7" stroke-width="26" stroke-linecap="round"/>
+  <path d="M196 256C236 256 232 176 276 176H388" stroke="#E4E4E7" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M196 256C236 256 232 336 276 336H388" stroke="#E4E4E7" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Commit node & cobalt blue dot -->
+  <circle cx="160" cy="256" r="42" fill="#E4E4E7"/>
+  <circle cx="160" cy="256" r="19" fill="#3B82F6"/>
+</svg>
