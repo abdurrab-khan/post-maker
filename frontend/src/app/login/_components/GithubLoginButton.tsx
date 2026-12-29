@@ -60,7 +60,7 @@ function GithubLoginButton() {
   }, [startGithubLogin]);
 
   return (
-    <div className="flex w-full flex-col items-center">
+    <div className="flex w-full flex-col gap-3">
       <Button
         type="button"
         size="lg"
@@ -68,7 +68,7 @@ function GithubLoginButton() {
         disabled={isRedirecting}
         aria-busy={isRedirecting}
         aria-keyshortcuts="Control+Enter Meta+Enter"
-        className="h-10 w-full gap-2 rounded-lg bg-primary-solid px-4 font-mono text-[13px] font-medium text-on-primary-solid shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_4px_12px_-8px_rgba(37,99,235,0.35)] hover:bg-primary hover:shadow-[0_1px_0_0_rgba(255,255,255,0.1)_inset,0_6px_16px_-8px_rgba(59,130,246,0.4)] focus-visible:border-primary focus-visible:ring-primary/30 active:translate-y-px disabled:opacity-70 disabled:shadow-none"
+        className="h-10 w-full gap-2 rounded-md bg-primary-solid px-3 text-[13px] leading-4.5 font-medium text-on-primary-solid transition-colors duration-150 hover:bg-primary hover:text-on-primary focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary disabled:opacity-80"
       >
         {isRedirecting ? (
           <LoaderCircle aria-hidden="true" className="animate-spin" />
@@ -78,20 +78,22 @@ function GithubLoginButton() {
         {isRedirecting ? "Connecting to GitHub..." : "Continue with GitHub"}
       </Button>
 
-      <p
-        role="status"
-        aria-live="polite"
-        className={cn(
-          "mt-3 min-h-6 text-center font-mono text-[11px] leading-4 wrap-break-word text-pretty text-muted-foreground",
-          error && "text-destructive",
-        )}
-      >
-        {error
-          ? error
-          : isRedirecting
-            ? "Redirecting to github.com/login/oauth/authorize..."
-            : "Press Control+Enter or Command+Enter to sign in."}
+      <p className="text-center font-mono text-xs leading-4.5 text-pretty text-muted-foreground">
+        Press Control+Enter or Command+Enter to sign in
       </p>
+
+      {(error || isRedirecting) && (
+        <p
+          role="status"
+          aria-live="polite"
+          className={cn(
+            "text-center text-xs leading-4.5 text-primary-hover",
+            error && "text-destructive",
+          )}
+        >
+          {error || "Redirecting to github.com/login/oauth/authorize..."}
+        </p>
+      )}
     </div>
   );
 }

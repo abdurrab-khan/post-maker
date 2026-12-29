@@ -1,7 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 
 const RESOURCE_LINKS = [
   {
@@ -18,37 +16,34 @@ function LoginHeader() {
   const appVersion = process.env.NEXT_PUBLIC_APP_VERSION?.replace(/^v/i, "");
 
   return (
-    <header className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4 sm:px-6">
+    <header className="relative z-10 flex shrink-0 items-center justify-between gap-3 px-4 py-4 sm:px-6">
       <Link
         href="/"
-        className="flex min-w-0 items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="flex min-w-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <Image
-          src="/logo-mark.svg"
           alt=""
-          width={20}
-          height={20}
-          priority
+          preload
+          width={28}
+          height={28}
           unoptimized
-          className="size-5 shrink-0"
+          src="/logo-mark.svg"
+          className="size-7 shrink-0 rounded-md border border-border"
         />
-        <span className="font-mono text-[13px] font-medium tracking-tight text-foreground">
+        <span className="font-heading text-headline-md text-foreground">
           Post Maker
         </span>
         {appVersion ? (
-          <Badge
-            variant="outline"
-            className="h-4.5 rounded-md border-border bg-surface-elevated px-1.5 font-mono text-[10px] leading-none font-normal tracking-tight text-on-surface-muted"
-          >
+          <span className="inline-flex items-center rounded-sm border border-border bg-surface px-2 py-1 text-xs leading-4 tracking-[0.1px] text-muted-foreground">
             v{appVersion}
-          </Badge>
+          </span>
         ) : null}
       </Link>
 
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="flex items-center gap-3 sm:gap-4">
         <nav
           aria-label="Resources"
-          className="hidden items-center gap-1 sm:flex"
+          className="hidden items-center gap-4 sm:flex"
         >
           {RESOURCE_LINKS.map((link) => (
             <a
@@ -56,10 +51,9 @@ function LoginHeader() {
               href={link.href}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-7 items-center gap-1 rounded-md px-2 font-mono text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="text-[13px] leading-4.5 font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               {link.label}
-              <ArrowUpRight aria-hidden="true" className="size-3 opacity-60" />
             </a>
           ))}
         </nav>

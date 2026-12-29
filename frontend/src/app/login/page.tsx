@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import GithubLoginButton from "./_components/GithubLoginButton";
 import LoginBackdrop from "./_components/LoginBackdrop";
 import LoginHeader from "./_components/LoginHeader";
@@ -16,34 +16,32 @@ function Login() {
       <LoginBackdrop />
       <LoginHeader />
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
-        <Card className="w-full max-w-115 gap-0 rounded-2xl bg-surface/95 py-0 ring-1 ring-border shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_24px_64px_-24px_rgba(0,0,0,0.9)] backdrop-blur-sm">
-          <CardContent className="flex flex-col px-6 pt-6 pb-1 text-left sm:px-7 sm:pt-7">
-            <div className="flex items-start gap-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <Image
-                  src="/logo-mark.svg"
-                  alt=""
-                  width={24}
-                  height={24}
-                  preload
-                  unoptimized
-                  className="size-6"
-                />
-              </div>
-              <div className="min-w-0">
-                <h1 className="font-heading text-headline-lg text-foreground">
-                  Sign in to Post Maker
-                </h1>
-                <p className="mt-1.5 text-body-md text-pretty text-muted-foreground">
-                  Turn GitHub commits and pull requests into technical Learn in
-                  Public posts.
-                </p>
-              </div>
+      <main className="relative z-10 flex flex-1 items-center justify-center p-4 sm:p-6">
+        <Card className="w-full max-w-md gap-4 rounded-xl border border-border bg-surface px-6 py-6 ring-0">
+          <div className="flex items-start gap-3">
+            <Image
+              src="/logo-mark.svg"
+              alt=""
+              width={40}
+              height={40}
+              preload
+              unoptimized
+              className="size-10 shrink-0 rounded-md border border-border bg-surface-elevated p-2"
+            />
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="font-heading text-headline-md text-balance text-foreground">
+                Sign in to Post Maker
+              </h1>
+              <p className="text-body-md text-pretty text-muted-foreground">
+                Turn GitHub commits and pull requests into technical Learn in
+                Public posts.
+              </p>
             </div>
-            <hr className="my-5 h-px w-full border-0 bg-border" />
-            <GithubLoginButton />
-          </CardContent>
+          </div>
+
+          <hr className="h-px w-full border-0 bg-border" />
+
+          <GithubLoginButton />
         </Card>
       </main>
 

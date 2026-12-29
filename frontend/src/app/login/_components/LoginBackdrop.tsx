@@ -15,7 +15,7 @@ function BranchColumn({ side }: { side: BranchSide }) {
         idPrefix={side}
         className={cn(
           "absolute inset-y-0 h-full w-auto",
-          isRight ? "right-0 -scale-x-100" : "left-0"
+          isRight ? "right-0 -scale-x-100" : "left-0",
         )}
       />
     </div>
@@ -30,10 +30,9 @@ function LoginBackdrop() {
     >
       {/* Dot-matrix canvas, fading out toward the viewport edges */}
       <div className="absolute inset-0 bg-dot-grid mask-[radial-gradient(ellipse_85%_70%_at_50%_45%,black_25%,transparent_100%)]" />
-
       {/* Git-commit branches fixed to the left and right edges, fading out
           beneath the header and footer bars */}
-      <div className="absolute inset-0 mask-[linear-gradient(to_bottom,transparent_56px,black_132px,black_calc(100%_-_120px),transparent_calc(100%_-_36px))]">
+      <div className="absolute inset-0 mask-[linear-gradient(to_bottom,transparent_56px,black_132px,black_calc(100%-120px),transparent_calc(100%-36px))]">
         <BranchColumn side="left" />
         <BranchColumn side="right" />
       </div>
