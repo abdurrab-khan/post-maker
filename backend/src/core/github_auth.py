@@ -12,8 +12,8 @@ logger = getLogger(__name__)
 
 async def ensure_valid_github_auth(
     req: Request,
-    github_service: GithubService = Depends(get_github_service),
     github_client: GithubClient = Depends(get_github_client),
+    github_service: GithubService = Depends(get_github_service),
 ):
     user_id = getattr(req.state, "user_id", None)
     access_token = getattr(req.state, "github_access_token", None)

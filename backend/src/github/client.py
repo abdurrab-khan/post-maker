@@ -15,6 +15,14 @@ class GithubClient:
         self.http_client = http_client
 
     async def get_github_user(self, access_token: str) -> GithubUser | None:
+        """Fetch the authenticated GitHub user's profile.
+
+        Args:
+            access_token: A valid GitHub OAuth access token.
+
+        Returns:
+            A GithubUser instance if successful, otherwise None.
+        """
         try:
             user_response = await self.http_client.get(
                 f"{settings.github_api_url}/user",
@@ -33,6 +41,14 @@ class GithubClient:
             return None
 
     async def get_github_token(self, code: str) -> GithubTokenResponse | None:
+        """Exchange a GitHub OAuth authorization code for an access token.
+
+        Args:
+            code: The OAuth authorization code returned by GitHub.
+
+        Returns:
+            A GithubTokenResponse instance if successful, otherwise None.
+        """
         try:
             token_response = await self.http_client.post(
                 url="https://github.com/login/oauth/access_token",
@@ -58,6 +74,14 @@ class GithubClient:
     async def refresh_access_token(
         self, refresh_token: str
     ) -> GithubTokenResponse | None:
+        """Refresh a GitHub OAuth access token.
+
+        Args:
+            refresh_token: The refresh token issued by GitHub.
+
+        Returns:
+            A GithubTokenResponse instance if successful, otherwise None.
+        """
         try:
             token_response = await self.http_client.post(
                 url="https://github.com/login/oauth/access_token",

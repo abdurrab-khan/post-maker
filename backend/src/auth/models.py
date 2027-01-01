@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import TypedDict
 from uuid import UUID
 
 from sqlalchemy import DateTime
@@ -22,10 +23,11 @@ class User(SQLModel, table=True):
     name: str
     bio: str | None = None
     location: str | None = None
-    user_name: str = Field(unique=True, index=True)
-    github_url: str = Field(unique=True, index=True)
-    scope: str | None = Field(default=None, index=True)
-    profile_image_url: str | None = Field(default=None, index=True)
+    user_name: str = Field(unique=True)
+    github_url: str = Field(unique=True)
+    scope: str | None = Field(default=None)
+    github_id: int = Field(unique=True, index=True)
+    profile_image_url: str | None = Field(default=None)
     refresh_token: str | None = Field(default=None)
     github_access_token: str | None = Field(default=None)
     github_refresh_token: str | None = Field(default=None)
@@ -50,3 +52,37 @@ class User(SQLModel, table=True):
             onupdate=func.now(),
         ),
     )
+
+
+class ChangeUser(TypedDict, total=False):
+    name: str | None
+    bio: str | None
+    location: str | None
+    user_name: str | None
+    github_url: str | None
+    scope: str | None
+    profile_image_url: str | None
+    refresh_token: str | None
+    github_access_token: str | None
+    github_refresh_token: str | None
+    github_access_token_expiry: datetime | None
+    github_refresh_token_expiry: datetime | None
+
+
+class UpdateUser(SQLModel):
+    model_config = {
+        "extra": "forbid"
+    }  # reject any extra fields that are not defined in the model
+
+    name: str | None = None
+    bio: str | None = None
+    location: str | None = None
+    user_name: str | None = None
+    github_url: str | None = None
+    scope: str | None = None
+    profile_image_url: str | None = None
+    refresh_token: str | None = None
+    github_access_token: str | None = None
+    github_refresh_token: str | None = None
+    github_access_token_expiry: datetime | None = None
+    github_refresh_token_expiry: datetime | None = None

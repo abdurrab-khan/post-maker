@@ -10,6 +10,16 @@ from src.core.config import settings
 
 logger = getLogger(__name__)
 
+ACCESS_TOKEN_EXPIRED_RESPONSE = {
+    "code": "ACCESS_TOKEN_EXPIRED",
+    "message": "Authentication failed. Please try again.",
+}
+
+REFRESH_TOKEN_EXPIRED_RESPONSE = {
+    "code": "REFRESH_TOKEN_EXPIRED",
+    "message": "Authentication failed. Please log in again.",
+}
+
 
 async def is_authenticated(
     req: Request,
@@ -23,7 +33,7 @@ async def is_authenticated(
         logger.warning("Access token is missing in the request cookies")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication failed",
+            detail=ACCESS_TOKEN_EXPIRED_RESPONSE,
         )
 
     try:
@@ -34,14 +44,14 @@ async def is_authenticated(
         logger.exception("Invalid access token")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication failed",
+            detail=ACCESS_TOKEN_EXPIRED_RESPONSE,
         )
 
     if token.get("type") != "access":
         logger.error("Invalid token type: %s", token.get("type"))
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication failed",
+            detail=ACCESS_TOKEN_EXPIRED_RESPONSE,
         )
 
     user_id = token.get("sub")
@@ -49,7 +59,7 @@ async def is_authenticated(
         logger.error("User ID is missing in the token")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication failed",
+            detail=ACCESS_TOKEN_EXPIRED_RESPONSE,
         )
 
     user = await auth_service.get_user_by_id(user_id)
@@ -58,15 +68,23 @@ async def is_authenticated(
         logger.error("User not found for ID: %s", user_id)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication failed",
+            detail=ACCESS_TOKEN_EXPIRED_RESPONSE,
         )
 
     if user.refresh_token is None:
         logger.error("User does not have a refresh token: %s", user_id)
-        await auth_service.logout(res=res, access_token=access_token)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication failed",
+            detail=REFRESH_TOKEN_EXPIRED_RESPONSE,
+        )
+
+    try:
+        jwt.decode(jwt=user.refresh_token, key=settings.jwt_secret, algorithms="HS256")
+    except Exception:
+        logger.exception("Refresh token is invalid or expired for user: %s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=REFRESH_TOKEN_EXPIRED_RESPONSE,
         )
 
     req.state.user_id = user.id

@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     github_client_id: str
     github_client_secret: str
     github_callback_url: str
+    github_callback_path: str = "/auth/github/callback"
 
     # jwt config
     jwt_access_token_path: str = "/"
