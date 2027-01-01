@@ -31,7 +31,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useUser } from "@/hooks/use-user";
+import { useUser } from "@/hooks/useUser";
 import { useUserStore } from "@/providers";
 import getQueryClient from "@/providers/queryClient";
 import { toast } from "./ui/toast";

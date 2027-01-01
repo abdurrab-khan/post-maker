@@ -1,19 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { LoaderCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "cn";
+import { redirect } from "next/navigation";
+import useDeviceType from "@/hooks/useDeviceType";
+import { useCallback, useEffect, useState } from "react";
 
-function getGithubLoginUrl() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-  if (!apiUrl) {
-    return null;
-  }
-
-  return `${apiUrl.replace(/\/+$/, "")}/auth/github/login`;
-}
+import { Button } from "@/components/ui/button";
+import { LoaderCircle } from "lucide-react";
 
 function GithubMark({ className }: { className?: string }) {
   return (
@@ -29,23 +22,26 @@ function GithubMark({ className }: { className?: string }) {
 }
 
 function GithubLoginButton() {
+  const deviceType = useDeviceType();
   const [error, setError] = useState("");
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   const startGithubLogin = useCallback(() => {
     if (isRedirecting) return;
 
-    const loginUrl = getGithubLoginUrl();
-    if (!loginUrl) {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (!apiUrl) {
       setError(
         "GitHub login is not configured. Please check the environment variables and try again.",
       );
       return;
     }
 
+    const loginUrl = `${apiUrl.replace(/\/+$/, "")}/auth/github/login`;
+
     setError("");
     setIsRedirecting(true);
-    window.location.assign(loginUrl);
+    redirect(loginUrl);
   }, [isRedirecting]);
 
   useEffect(() => {
@@ -78,9 +74,15 @@ function GithubLoginButton() {
         {isRedirecting ? "Connecting to GitHub..." : "Continue with GitHub"}
       </Button>
 
-      <p className="text-center font-mono text-xs leading-4.5 text-pretty text-muted-foreground">
-        Press Control+Enter or Command+Enter to sign in
-      </p>
+      {["Linux", "Windows", "macOS"].includes(deviceType) && (
+        <p className="text-center font-mono text-xs leading-4.5 text-pretty text-muted-foreground">
+          Press{" "}
+          <span className="font-bold">
+            {deviceType === "Linux" || deviceType === "Windows" ? "Ctrl" : "⌘"}
+          </span>{" "}
+          to sign in
+        </p>
+      )}
 
       {(error || isRedirecting) && (
         <p
