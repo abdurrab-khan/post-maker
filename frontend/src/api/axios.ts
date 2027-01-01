@@ -23,6 +23,25 @@ type RetryConfig = {
   _startedAt?: number;
 };
 
+type ErrorDetail = {
+  code?: string;
+  message?: string;
+};
+
+function getErrorCode(error: unknown): string | undefined {
+  if (!axios.isAxiosError(error)) return undefined;
+
+  const detail = (error.response?.data as { detail?: unknown } | undefined)
+    ?.detail;
+
+  if (detail && typeof detail === "object" && "code" in detail) {
+    const code = (detail as ErrorDetail).code;
+    return typeof code === "string" ? code : undefined;
+  }
+
+  return undefined;
+}
+
 let refreshPromise: Promise<void> | null = null;
 let endSessionPromise: Promise<void> | null = null;
 let sessionEnded = false;
@@ -101,6 +120,14 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    const errorCode = getErrorCode(error);
+
+    // Refresh token is expired — refreshing cannot help, end the session.
+    if (errorCode === "REFRESH_TOKEN_EXPIRED") {
+      await endSession();
+      return Promise.reject(error);
+    }
+
     // Already retried once — the session is no longer recoverable.
     if (originalRequest._retry) {
       await endSession();
@@ -120,8 +147,9 @@ api.interceptors.response.use(
       return api(originalRequest);
     } catch (refreshError) {
       if (
-        axios.isAxiosError(refreshError) &&
-        refreshError.response?.status === 401
+        getErrorCode(refreshError) === "REFRESH_TOKEN_EXPIRED" ||
+        (axios.isAxiosError(refreshError) &&
+          refreshError.response?.status === 401)
       ) {
         await endSession();
       }
