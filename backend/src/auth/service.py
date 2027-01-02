@@ -8,6 +8,7 @@ from fastapi import HTTPException, Response, status
 from fastapi.responses import RedirectResponse
 from httpx import AsyncClient
 
+from src.auth.consts import ACCESS_TOKEN_EXPIRED_CODE, REFRESH_TOKEN_EXPIRED_CODE
 from src.auth.cookies import (
     clear_access_token,
     clear_refresh_token,
@@ -215,7 +216,7 @@ class AuthService:
             logger.error("Access token is missing for sign-out")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Access token is missing",
+                detail="Access token is missing. Please log in again.",
             )
 
         try:
@@ -225,20 +226,23 @@ class AuthService:
         except Exception:
             logger.exception("Invalid access token during sign-out")
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid access token"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Access token is invalid. Please log",
             )
 
         if token.get("type") != "access":
             logger.error("Invalid token type during sign-out: %s", token.get("type"))
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token type"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid token type. Please log in again.",
             )
 
         user_id = token.get("sub")
         if user_id is None:
             logger.error("User ID is missing in the access token during sign-out")
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="User ID is missing"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="User ID is missing in the token. Please log in again.",
             )
 
         await self.repo.clear_auth_token(UUID(user_id))
@@ -266,7 +270,10 @@ class AuthService:
             logger.error("Refresh token is missing in the request cookies")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Refresh token is missing",
+                detail={
+                    "code": REFRESH_TOKEN_EXPIRED_CODE,
+                    "message": "Authentication failed. Please log in again.",
+                },
             )
 
         try:
@@ -276,41 +283,63 @@ class AuthService:
         except Exception:
             logger.exception("Invalid refresh token")
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={
+                    "code": REFRESH_TOKEN_EXPIRED_CODE,
+                    "message": "Authentication failed. Please log in again.",
+                },
             )
 
         if token.get("type") != "refresh":
             logger.error("Invalid token type: %s", token.get("type"))
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={
+                    "code": REFRESH_TOKEN_EXPIRED_CODE,
+                    "message": "Authentication failed. Please log in again.",
+                },
             )
 
         user_id = token.get("sub")
         if user_id is None:
             logger.error("User ID is missing in the token")
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID is missing"
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={
+                    "code": REFRESH_TOKEN_EXPIRED_CODE,
+                    "message": "Authentication failed. Please log in again.",
+                },
             )
 
         user = await self.repo.get_user_by_id(user_id)
         if user is None:
             logger.error("User not found for ID: %s", user_id)
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={
+                    "code": REFRESH_TOKEN_EXPIRED_CODE,
+                    "message": "Authentication failed. Please log in again.",
+                },
             )
 
         if user.refresh_token is None or user.refresh_token != refresh_token:
             logger.error("Refresh token mismatch for user ID: %s", user_id)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Refresh token mismatch",
+                detail={
+                    "code": REFRESH_TOKEN_EXPIRED_CODE,
+                    "message": "Authentication failed. Please log in again.",
+                },
             )
 
         if is_token_expired(user.github_refresh_token_expiry):
             logger.error("Refresh token has expired for user ID: %s", user_id)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Refresh token has expired",
+                detail={
+                    "code": REFRESH_TOKEN_EXPIRED_CODE,
+                    "message": "Authentication failed. Please log in again.",
+                },
             )
 
         generate_access_token(res, user.id)
